@@ -1,4 +1,4 @@
-# EY-Mani-Standards
+# EY-SDLC3-Standards
 
 A reusable, project-tailored SDLC Level 3 framework for the Reliance Digital Store Operations Portal.
 
