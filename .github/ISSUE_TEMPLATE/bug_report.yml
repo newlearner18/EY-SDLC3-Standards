@@ -1,0 +1,29 @@
+name: Bug report
+description: Report a reproducible defect or unexpected behavior.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Do not include passwords, tokens, payment data, or personal customer information.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and affected environment
+      description: Include frequency, affected capability, and safe evidence such as request IDs or synthetic examples.

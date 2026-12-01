@@ -1,0 +1,41 @@
+name: Validate framework structure
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: framework-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  required-files:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required framework files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required_files=(
+            README.md
+            CONTRIBUTING.md
+            SECURITY.md
+            .github/copilot-instructions.md
+            .github/agents/requirements-analyst.agent.md
+            .github/agents/solution-architect.agent.md
+            .github/agents/test-engineer.agent.md
+            .github/agents/security-reviewer.agent.md
+            .github/skills/feature-delivery/SKILL.md
+            .github/skills/test-design/SKILL.md
+            .github/skills/security-review/SKILL.md
+            docs/sdlc/01-discovery-and-planning.md
+            docs/sdlc/07-release-and-delivery.md
+          )
+          for file in "${required_files[@]}"; do
+            test -s "$file" || { echo "::error::Missing required file: $file"; exit 1; }
+          done
