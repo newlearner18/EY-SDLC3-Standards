@@ -1,0 +1,105 @@
+name: Push code review
+
+on:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    name: Review pushed changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out pushed commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Create review diff
+        id: diff
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+        run: |
+          if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+            git show --root --format= --no-ext-diff --unified=40 "$AFTER_SHA" > review-diff.txt
+          else
+            git diff --no-ext-diff --unified=40 "$BEFORE_SHA" "$AFTER_SHA" > review-diff.txt
+          fi
+
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          diff_path = Path("review-diff.txt")
+          diff = diff_path.read_text(encoding="utf-8", errors="replace")
+          max_characters = 80000
+
+          if len(diff) > max_characters:
+              diff = (
+                  diff[:max_characters]
+                  + "\n\n[Diff truncated at 80,000 characters; review is partial.]\n"
+              )
+
+          diff_path.write_text(diff, encoding="utf-8")
+          has_changes = bool(diff.strip())
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"has_changes={str(has_changes).lower()}\n")
+          PY
+
+      - name: Check Copilot credential
+        if: steps.diff.outputs.has_changes == 'true'
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
+        run: |
+          if [ -z "$COPILOT_GITHUB_TOKEN" ]; then
+            echo "::error::Missing repository secret COPILOT_PAT. Add an authorized Copilot token in repository Actions secrets."
+            exit 1
+          fi
+
+      - name: Set up Node.js
+        if: steps.diff.outputs.has_changes == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install GitHub Copilot CLI
+        if: steps.diff.outputs.has_changes == 'true'
+        run: npm install --global @github/copilot
+
+      - name: Run read-only code review
+        if: steps.diff.outputs.has_changes == 'true'
+        id: review
+        uses: actions/ai-inference@v1
+        with:
+          prompt-file: .github/prompts/push-code-review.prompt.yml
+          system-prompt-file: .github/agents/push-code-reviewer.agent.md
+          input: |
+            commit_sha: ${{ github.sha }}
+          file_input: |
+            diff: review-diff.txt
+            repository_guidance: .github/copilot-instructions.md
+            portal_guidance: projects/reliance-digital-store-portal/.github/instrutions/copilot-instructions.md
+            portal_coding_standard: projects/reliance-digital-store-portal/.github/skills/coding-standard/SKILL.md
+          model: gpt-4.1
+        env:
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
+
+      - name: Publish review in workflow summary
+        if: steps.diff.outputs.has_changes == 'true'
+        env:
+          REVIEW_RESPONSE: ${{ steps.review.outputs.response }}
+        run: |
+          {
+            printf '%s\n\n' '## Automated code review'
+            printf '%s\n' "$REVIEW_RESPONSE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Report empty push diff
+        if: steps.diff.outputs.has_changes != 'true'
+        run: echo "No file diff was found for this push." >> "$GITHUB_STEP_SUMMARY"

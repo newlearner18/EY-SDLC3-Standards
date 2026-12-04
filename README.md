@@ -23,14 +23,16 @@ Each lifecycle stage and its minimum evidence are detailed in [`docs/sdlc/`](doc
 
 - `.github/copilot-instructions.md` — repository-wide Copilot guidance.
 - `.github/instructions/` — path-specific Python, React, and test guidance.
-- `.github/agents/` — specialized role agents for requirements, architecture, implementation, testing, security, and release readiness.
+- `.github/agents/` — specialized role agents for requirements, architecture, implementation, testing, security, release readiness, and code review.
 - `.github/skills/` — reusable on-demand workflows following the Agent Skills format.
 - `.github/prompts/` — repeatable feature, defect, and release prompts.
 - `.github/workflows/validate-framework.yml` — validates the presence of framework components.
+- `.github/workflows/push-code-review.yml` — runs read-only Copilot review on pushes to `main` and `master`.
 - `docs/sdlc/` — lifecycle policy, quality gates, testing, security, CI/CD, governance, and operations.
 - `docs/engineering/` — coding conventions and API error contract.
 - `templates/` — requirement, architecture, threat-model, test-plan, traceability, release, and incident records.
 - `templates/github-actions/` — app-specific CI and CodeQL workflow templates; platform-neutral CD adoption guidance is in `docs/sdlc/07-release-and-delivery.md`.
+- `projects/reliance-digital-store-portal/` — the portal project snapshot and its project-specific guidance.
 
 ## How to adopt
 
@@ -42,3 +44,16 @@ Each lifecycle stage and its minimum evidence are detailed in [`docs/sdlc/`](doc
 6. Review evidence and exceptions at least quarterly and after material incidents or architecture changes.
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md) for framework changes and [`SECURITY.md`](SECURITY.md) for responsible disclosure and security expectations.
+
+## Automated code review
+
+The root-level [push code review workflow](.github/workflows/push-code-review.yml)
+runs on pushes to `main` and `master`. It reviews the pushed diff against the
+framework and portal guidance, then publishes findings to the Actions run summary.
+The review is read-only and does not block pushes. The diff is sent to GitHub
+Copilot for inference.
+
+To enable model access, add an authorized Copilot token as a repository Actions
+secret named `COPILOT_PAT` (Settings → Secrets and variables → Actions). The
+workflow passes it to the Copilot CLI at runtime; never commit or print the token.
+If the secret is missing, the review job fails with a setup error.

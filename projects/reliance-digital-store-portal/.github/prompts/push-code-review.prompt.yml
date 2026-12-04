@@ -1,0 +1,20 @@
+messages:
+  - role: user
+    content: |
+      Review the following changes pushed to the master branch.
+      Commit: {{commit_sha}}
+
+      Use the supplied reviewer guidance. The diff may be incomplete if it was truncated;
+      report that limitation and do not infer missing changes.
+
+      <repository-instructions>
+      {{repository_guidance}}
+      </repository-instructions>
+
+      <coding-standard>
+      {{coding_standard}}
+      </coding-standard>
+
+      <change-diff>
+      {{diff}}
+      </change-diff>
