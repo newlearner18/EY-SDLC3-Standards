@@ -110,11 +110,12 @@ jobs:
       - name: Run read-only code review
         if: steps.diff.outputs.has_changes == 'true'
         id: review
-        uses: actions/ai-inference@v1
+        uses: actions/ai-inference@v2
         with:
           prompt-file: review-prompt.txt
           system-prompt-file: .github/agents/push-code-reviewer.agent.md
           model: gpt-4.1
+          provider: copilot
         env:
           COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_PAT }}
 
