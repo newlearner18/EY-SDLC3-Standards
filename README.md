@@ -52,6 +52,8 @@ runs on pushes to `main` and `master`. It reviews the pushed diff against the
 framework and portal guidance, then publishes findings to the Actions run summary.
 The review is read-only and does not block pushes. The diff is sent to GitHub
 Copilot for inference.
+For a manual review of an earlier commit range, run the workflow with the full
+base commit SHA; it reviews from that ancestor through the selected branch head.
 
 To enable model access, add an authorized Copilot token as a repository Actions
 secret named `COPILOT_PAT` (Settings → Secrets and variables → Actions). The

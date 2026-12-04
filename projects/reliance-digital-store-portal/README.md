@@ -110,6 +110,8 @@ repository, nested workflow files are not activated; the active workflow is the
 which also runs on `main`. The review publishes findings to the Actions run
 summary and does not change code or block pushes. The dedicated instructions are in
 [the push reviewer profile](./.github/agents/push-code-reviewer.agent.md).
+The workflow also supports a manual review of a commit range when given the full
+base commit SHA.
 
 To enable model access, add an authorized Copilot token as a repository Actions
 secret named `COPILOT_PAT` (Settings → Secrets and variables → Actions). The

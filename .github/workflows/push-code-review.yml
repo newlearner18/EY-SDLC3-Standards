@@ -5,6 +5,12 @@ on:
     branches:
       - main
       - master
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: Commit SHA to start the review range from
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -25,8 +31,20 @@ jobs:
         env:
           BEFORE_SHA: ${{ github.event.before }}
           AFTER_SHA: ${{ github.sha }}
+          BASE_SHA: ${{ inputs.base_sha }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          if [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            if [[ ! "$BASE_SHA" =~ ^[[:xdigit:]]{40}$ ]]; then
+              echo "::error::base_sha must be a full 40-character commit SHA."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor "$BASE_SHA" "$AFTER_SHA"; then
+              echo "::error::base_sha must be an ancestor of the commit being reviewed."
+              exit 1
+            fi
+            git diff --no-ext-diff --unified=40 "$BASE_SHA" "$AFTER_SHA" > review-diff.txt
+          elif [[ "$BEFORE_SHA" =~ ^0+$ ]]; then
             git show --root --format= --no-ext-diff --unified=40 "$AFTER_SHA" > review-diff.txt
           else
             git diff --no-ext-diff --unified=40 "$BEFORE_SHA" "$AFTER_SHA" > review-diff.txt
