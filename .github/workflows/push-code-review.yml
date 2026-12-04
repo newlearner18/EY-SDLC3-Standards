@@ -69,6 +69,14 @@ jobs:
           portal_coding_standard = Path(
               "projects/reliance-digital-store-portal/.github/skills/coding-standard/SKILL.md"
           ).read_text(encoding="utf-8")
+          reviewer_profile = Path(".github/agents/push-code-reviewer.agent.md").read_text(encoding="utf-8")
+          profile_lines = reviewer_profile.splitlines()
+          if profile_lines and profile_lines[0].strip() == "---":
+              try:
+                  front_matter_end = profile_lines.index("---", 1)
+              except ValueError as error:
+                  raise ValueError("Reviewer profile YAML frontmatter is not closed") from error
+              reviewer_profile = "\n".join(profile_lines[front_matter_end + 1:]).strip()
 
           prompt = f"""Review the changes in the following diff.
           Commit: {os.environ["COMMIT_SHA"]}
@@ -95,6 +103,7 @@ jobs:
           </change-diff>
           """
           Path("review-prompt.txt").write_text(prompt, encoding="utf-8")
+          Path("review-system-prompt.txt").write_text(reviewer_profile, encoding="utf-8")
           PY
 
       - name: Check Copilot credential
@@ -123,7 +132,7 @@ jobs:
         uses: actions/ai-inference@v2
         with:
           prompt-file: review-prompt.txt
-          system-prompt-file: .github/agents/push-code-reviewer.agent.md
+          system-prompt-file: review-system-prompt.txt
           model: gpt-4.1
           provider: copilot
         env:
